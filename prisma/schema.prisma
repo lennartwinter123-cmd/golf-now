@@ -1,0 +1,79 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String?
+  passwordHash String
+  role         String    @default("PLAYER")
+  courses      Course[]
+  bookings     Booking[]
+  createdAt    DateTime  @default(now())
+}
+
+model Course {
+  id          String    @id @default(cuid())
+  name        String
+  country     String
+  city        String
+  holes       Int
+  par         Int
+  description String?
+  imageUrl    String?
+  user        User      @relation(fields: [userId], references: [id])
+  userId      String
+  holeDetails Hole[]
+  teeTimes    TeeTime[]
+  createdAt   DateTime  @default(now())
+}
+
+model Hole {
+  id            String @id @default(cuid())
+  number        Int
+  par           Int
+  length        Int
+  handicapIndex Int
+  course        Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  courseId       String
+
+  @@unique([courseId, number])
+}
+
+model TeeTime {
+  id             String    @id @default(cuid())
+  startTime      DateTime
+  maxPlayers     Int
+  pricePerPlayer Float
+  course         Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  courseId        String
+  bookings       Booking[]
+}
+
+model Booking {
+  id         String   @id @default(cuid())
+  status     String   @default("PENDING")
+  totalPrice Float
+  user       User     @relation(fields: [userId], references: [id])
+  userId     String
+  teeTime    TeeTime  @relation(fields: [teeTimeId], references: [id])
+  teeTimeId  String
+  payment    Payment?
+  createdAt  DateTime @default(now())
+}
+
+model Payment {
+  id              String  @id @default(cuid())
+  stripePaymentId String  @unique
+  amount          Float
+  status          String  @default("PENDING")
+  booking         Booking @relation(fields: [bookingId], references: [id])
+  bookingId       String  @unique
+}
